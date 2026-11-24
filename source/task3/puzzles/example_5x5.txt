@@ -1,0 +1,7 @@
+; Example board from the assignment (page 4).
+; Tokens: '#' block, '.' empty cell, 'D\A' clue (down sum \ across sum)
+#     #      21\    14\    #
+#     14\12  .      .      11\
+\21   .      .      .      .
+\11   .      .      .      .
+#     \16    .      .      #

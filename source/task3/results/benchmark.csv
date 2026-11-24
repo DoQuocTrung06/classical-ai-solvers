@@ -1,0 +1,15 @@
+puzzle,config,solved,time_ms,time_std,assignments,backtracks,revisions,pruned_values,max_depth
+example_5x5,Plain BT,yes,23.877,1.233,1109,1097,0,0,12
+example_5x5,BT + combo domains,yes,14.171,0.878,933,921,0,0,12
+example_5x5,FC,yes,1.034,0.56,22,10,38,63,12
+example_5x5,FC + MRV,yes,0.573,0.088,13,1,26,42,12
+example_5x5,FC + MRV + LCV,yes,0.643,0.112,12,0,24,42,12
+example_5x5,AC-3 + MAC,yes,0.614,0.065,12,0,37,43,12
+example_5x5,AC-3 + MAC + MRV/Deg + LCV,yes,0.649,0.053,12,0,37,43,12
+test_9x9,Plain BT,yes,27.033,0.654,1036,988,0,0,48
+test_9x9,BT + combo domains,yes,10.549,0.746,627,579,0,0,48
+test_9x9,FC,yes,5.402,0.509,96,48,190,229,48
+test_9x9,FC + MRV,yes,5.888,0.3,90,42,178,326,48
+test_9x9,FC + MRV + LCV,yes,7.371,1.159,90,42,178,326,48
+test_9x9,AC-3 + MAC,yes,5.016,0.871,48,0,177,172,48
+test_9x9,AC-3 + MAC + MRV/Deg + LCV,yes,5.148,0.555,48,0,177,172,48
