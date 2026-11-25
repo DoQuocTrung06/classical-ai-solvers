@@ -80,9 +80,7 @@ Supported arguments:
 
 ### Run Benchmark (Task 2B)
 ```bash
-python benchmark.py
-```
-*(Task 2B: Update CLI flags and output locations for CSV tables and 300 DPI PNG charts here.)*
+python benchmark.py --depth 4 --repeats 3 --output-dir results
 
 ---
 
@@ -143,4 +141,26 @@ Load the file from the setup menu via **Load Plugin (.py)...** or pass its path 
 
 ## 7. AI Configurations & Benchmark Results (Task 2B)
 
-*(Task 2B: Add brief descriptions of the four search configurations — Minimax Search, Alpha-Beta Pruning, Heuristic Minimax Search, Heuristic Minimax + Alpha-Beta Pruning — and summarize benchmark findings across the three scenarios here.)*
+All four adversarial search configurations inherit from `BaseAgent` and operate directly on the headless `GameState`:
+
+1. **Minimax (`agents/minimax_agent.py`)**: Depth-limited standard Minimax without pruning or intermediate evaluation (evaluates terminal states via `GameState.get_utility()` and returns `0.0` at non-terminal cutoffs).
+2. **Alpha-Beta (`agents/alphabeta_agent.py`)**: Standard Minimax enhanced with Alpha-Beta pruning (`alpha >= beta` cutoffs) without intermediate heuristics.
+3. **Heuristic Minimax (`agents/heuristic_minimax_agent.py`)**: Depth-limited Minimax using `TankEvaluator.evaluate()`, a weighted linear function combining five tactical features — Base HP difference, Tank HP difference, line-of-sight alignment, Manhattan distance, and 3-cell bullet trajectory threat (clamped to `[-9000, +9000]`).
+4. **Heuristic Alpha-Beta (`agents/heuristic_alphabeta_agent.py`)**: Real-time agent combining `TankEvaluator`, Alpha-Beta pruning, move ordering (`order_actions()`), transposition table caching (`GameState.get_state_key()`), and iterative deepening with a `250 ms` per-turn time budget (configurable to fixed-depth mode for fair benchmarking).
+
+### Benchmark Summary (Depth = 4, Averaged Over 3 Runs)
+
+| Scenario | Agent | Execution Time (ms) | Explored States | Max Depth | Action Chosen |
+| :--- | :--- | ---: | ---: | ---: | :--- |
+| Opening | Minimax | *<fill>* | *<fill>* | 4 | *<fill>* |
+| Opening | Alpha-Beta | *<fill>* | *<fill>* | 4 | *<fill>* |
+| Opening | Heuristic Minimax | *<fill>* | *<fill>* | 4 | *<fill>* |
+| Opening | Heuristic Alpha-Beta | *<fill>* | *<fill>* | 4 | *<fill>* |
+| Mid-game Combat | Minimax | *<fill>* | *<fill>* | 4 | *<fill>* |
+| Mid-game Combat | Alpha-Beta | *<fill>* | *<fill>* | 4 | *<fill>* |
+| Mid-game Combat | Heuristic Minimax | *<fill>* | *<fill>* | 4 | *<fill>* |
+| Mid-game Combat | Heuristic Alpha-Beta | *<fill>* | *<fill>* | 4 | *<fill>* |
+| Low-HP Endgame | Minimax | *<fill>* | *<fill>* | 4 | *<fill>* |
+| Low-HP Endgame | Alpha-Beta | *<fill>* | *<fill>* | 4 | *<fill>* |
+| Low-HP Endgame | Heuristic Minimax | *<fill>* | *<fill>* | 4 | *<fill>* |
+| Low-HP Endgame | Heuristic Alpha-Beta | *<fill>* | *<fill>* | 4 | *<fill>* |
