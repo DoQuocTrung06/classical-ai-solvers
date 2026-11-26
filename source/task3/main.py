@@ -70,6 +70,13 @@ def command_benchmark(args):
                   output_dir=Path(args.output))
 
 
+def command_stability(args):
+    from stability import run_stability
+
+    paths = [resolve_puzzle(p) for p in args.puzzles] or default_puzzles()
+    run_stability(paths, runs=args.runs, time_limit=args.time_limit, output_dir=Path(args.output))
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description="Kakuro CSP solver and visualizer")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -98,6 +105,13 @@ def build_parser():
     bench.add_argument("--time-limit", type=float, default=30.0)
     bench.add_argument("--output", default=str(HERE / "results"))
     bench.set_defaults(func=command_benchmark)
+
+    stability = sub.add_parser("stability", help="repeat every configuration with shuffled variable orders")
+    stability.add_argument("puzzles", nargs="*")
+    stability.add_argument("--runs", type=int, default=20)
+    stability.add_argument("--time-limit", type=float, default=2.0)
+    stability.add_argument("--output", default=str(HERE / "results"))
+    stability.set_defaults(func=command_stability)
     return parser
 
 

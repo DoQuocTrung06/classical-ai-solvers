@@ -68,6 +68,14 @@ class SolverTest(unittest.TestCase):
             with self.subTest(puzzle=path.stem):
                 self.assertEqual(KakuroSolver(csp).count_solutions(2), 1)
 
+    def test_shuffled_variable_order_gives_same_solution(self):
+        for path in PUZZLES:
+            csp = KakuroCSP(KakuroBoard.from_file(path))
+            reference = KakuroSolver(csp).solve()
+            for seed in range(5):
+                with self.subTest(puzzle=path.stem, seed=seed):
+                    self.assertEqual(KakuroSolver(csp, seed=seed).solve(), reference)
+
     def test_unsolvable_board(self):
         board = KakuroBoard.from_text("#  3\\  3\\\n\\3  .  .\n\\4  .  .")
         solver = KakuroSolver(KakuroCSP(board))

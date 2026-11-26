@@ -1,3 +1,4 @@
+import random
 import time
 from dataclasses import dataclass, field
 
@@ -69,13 +70,17 @@ class SearchLimitReached(Exception):
 
 
 class KakuroSolver:
-    def __init__(self, csp, config=None, listener=None, node_limit=None, time_limit=None):
+    def __init__(self, csp, config=None, listener=None, node_limit=None, time_limit=None,
+                 seed=None):
         self.csp = csp
         self.config = config or SolverConfig()
         self.listener = listener
         self.node_limit = node_limit
         self.time_limit = time_limit
-        self.order_index = {var: i for i, var in enumerate(csp.variables)}
+        order = list(csp.variables)
+        if seed is not None:
+            random.Random(seed).shuffle(order)
+        self.order_index = {var: i for i, var in enumerate(order)}
         self.stats = SolverStats()
         self.solutions = []
 
@@ -167,7 +172,7 @@ class KakuroSolver:
         unassigned = [var for var in self.csp.variables if var not in assignment]
         mode = self.config.variable_order
         if mode == "static":
-            return unassigned[0]
+            return min(unassigned, key=self.order_index.__getitem__)
         if mode == "mrv":
             return min(unassigned, key=lambda v: (len(domains[v]), self.order_index[v]))
         return min(unassigned, key=lambda v: (len(domains[v]),
