@@ -1,0 +1,13 @@
+Scenario,Agent,Execution_Time_ms,Explored_States,Max_Depth,Action_Chosen
+Opening,Minimax,12.181,1402,4,MOVE_UP
+Opening,Alpha-Beta,1.506,123,4,MOVE_UP
+Opening,Heuristic Minimax,20.384,1402,4,MOVE_UP
+Opening,Heuristic Alpha-Beta,3.359,111,4,MOVE_UP
+Mid-game Combat,Minimax,9.419,1541,4,MOVE_UP
+Mid-game Combat,Alpha-Beta,0.794,127,4,MOVE_UP
+Mid-game Combat,Heuristic Minimax,22.869,1541,4,MOVE_LEFT
+Mid-game Combat,Heuristic Alpha-Beta,5.367,288,4,MOVE_LEFT
+Low-HP Endgame,Minimax,7.085,1505,4,MOVE_UP
+Low-HP Endgame,Alpha-Beta,0.846,163,4,MOVE_UP
+Low-HP Endgame,Heuristic Minimax,17.562,1505,4,MOVE_UP
+Low-HP Endgame,Heuristic Alpha-Beta,2.004,91,4,MOVE_UP
