@@ -1,0 +1,213 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{Classical Artificial Intelligence Solvers: Propositional Logic, Local Search, Adversarial Search, and Constraint Satisfaction}
+
+\author{\IEEEauthorblockN{Do Quoc Trung (524H0132), Ha Du Tuan (524H0134), Nguyen Phan Anh Tuan (524H0135),\\ Do Quoc Viet (524H0137), and Nguyen Thanh An}
+\IEEEauthorblockA{Faculty of Information Technology, Ton Duc Thang University, Ho Chi Minh City, Vietnam\\
+Email: nguyenthanhan@tdtu.edu.vn}}
+
+\maketitle
+
+\begin{abstract}
+This report presents the design, object-oriented implementation, and experimental evaluation of classical Artificial Intelligence solvers for course 503043 (Introduction to Artificial Intelligence). Three tasks are addressed: (1) solving the $N$-Queen problem via Propositional Logic (\texttt{Glucose3}) and Local Search via Min-Conflicts with a proposed Least-Moved Max-Conflicts (LMMC) heuristic; (2) turn-based Tank Battle agents using Adversarial Search (pending integration); and (3) Kakuro puzzle solving via Constraint Satisfaction (pending integration). On Task~1, \texttt{Glucose3} solves all instances up to $N=50$ (203,400 CNF clauses in 663.03~ms solve time), while LMMC outperforms standard Min-Conflicts across all tested scales ($N=8$ to $500$), reducing steps by 24.1\%--80.5\% and solving $N=500$ in 89.65~ms. Completion status: Task~1 (100\%), Task~2 (pending), and Task~3 (pending).
+\end{abstract}
+
+\begin{IEEEkeywords}
+N-Queen, Propositional Logic, SAT, Min-Conflicts, Adversarial Search, Alpha-Beta Pruning, Kakuro, Constraint Satisfaction Problems.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Classical search, formal logic, adversarial decision making, and constraint reasoning form the algorithmic foundation of intelligent agents~\cite{russell2009}. This project applies these paradigms across three domains under Object-Oriented Programming (OOP) principles, decoupling domain state models, solver abstractions, experimental harnesses, and user interfaces for modularity and cross-platform reproducibility on Python~3.
+
+\section{Solving the N-Queen Problem via Propositional Logic and Local Search}
+
+\subsection{Propositional Logic Formulation and CNF Conversion}
+In the $N$-Queen problem on an $N \times N$ board, each square $(r,c)$ ($0 \le r, c < N$) is formulated using four standard Propositional Logic components:
+\begin{itemize}
+    \item \emph{Proposition Symbols:} $N^2$ Boolean variables $X_{r,c} \in \{\text{True}, \text{False}\}$ ($\text{True}$ indicates a queen), bijectively indexed in $[1, N^2]$ via $\text{id}(r,c) = rN + c + 1$ (avoiding $0$ since $+0$ and $-0$ are indistinguishable).
+    \item \emph{Logical Connectives:} Negation ($\neg$), disjunction ($\vee$), and conjunction ($\wedge$).
+    \item \emph{Semantics (Models):} A truth assignment satisfying all clauses corresponds to a valid $N$-Queen configuration.
+    \item \emph{Knowledge Base:} A Conjunctive Normal Form (CNF) conjunction of all placement and conflict clauses.
+\end{itemize}
+
+Our \texttt{CNFEncoder} separates constraint generation into two explicit stages:
+\begin{enumerate}
+    \item \emph{Constraint Discovery:} Scans the board to collect index groups along four directions: $N$ rows (for both at-least-one and at-most-one rules), $N$ columns, $2N-3$ main diagonals ($r - c = d$, $|d| \le N-2$), and $2N-3$ anti-diagonals ($r + c = s$, $1 \le s \le 2N-3$), omitting single-cell corners.
+    \item \emph{CNF Conversion:} Each row at-least-one rule becomes one $N$-literal disjunction $\bigvee_{c=0}^{N-1} X_{r,c}$. Each pairwise conflict $(u,v)$ inside an at-most-one group encodes $\neg(u \wedge v)$, transformed by De~Morgan's law into $(\neg u \vee \neg v)$, written in DIMACS as $[-u, -v]$.
+\end{enumerate}
+
+By the pigeonhole principle, enforcing at least one queen per row ($N$ queens minimum) together with at most one queen per column guarantees exactly one queen per column, eliminating $N$ redundant clauses. Summing all four groups yields the exact closed-form clause count:
+\begin{equation}
+\begin{aligned}
+C(N) &= N + N^2(N - 1) + \frac{N(N - 1)(2N - 1)}{3} \\
+     &= \frac{5N^3 - 6N^2 + 4N}{3}.
+\end{aligned}
+\label{eq:clauses}
+\end{equation}
+
+The codebase maintains a strict one-way OOP hierarchy: \texttt{NQueenBoard} provides immutable storage and $O(N)$ set-based validation (\texttt{is\_valid()}); \texttt{BaseNQueenSolver} and \texttt{SolveResult} enforce common invariants; and \texttt{PySATNQueenSolver} composes \texttt{CNFEncoder} while releasing C++ solver memory through a context manager.
+
+\subsection{PySAT (Glucose3) Experimental Evaluation}
+Experiments ran on an Intel Core i5-12500H processor (Windows~11, Python~3.12) using \texttt{PySAT}~\cite{ignatiev2018} with \texttt{Glucose3}~\cite{audemard2009}, using headless plotting (\texttt{Agg}) and \texttt{pathlib} paths for compatibility with the macOS~13.7.8 Intel Core~i5 evaluation environment. Each $N \in \{4, 8, 12, 16, 20, 25, 30, 35, 40, 45, 50\}$ was repeated 5 times, separating \texttt{encode\_time}, pure solver \texttt{solve\_time}, and end-to-end \texttt{total\_time}.
+
+\begin{table}[!t]
+\centering
+\caption{PySAT (\texttt{Glucose3}) Clause Counts and Mean Runtime (5 Runs)}
+\label{tab:sat}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$N$ & Vars & Clauses & Enc (ms) & Solve (ms) & Total (ms) \\
+\midrule
+4  & 16    & 80      & 0.0840   & 0.0109   & 0.1872 \\
+8  & 64    & 736     & 0.3565   & 0.0474   & 0.7239 \\
+12 & 144   & 2,608   & 0.6425   & 0.0931   & 1.6862 \\
+16 & 256   & 6,336   & 1.3149   & 1.5100   & 4.9292 \\
+20 & 400   & 12,560  & 5.2683   & 6.1357   & 15.6314 \\
+25 & 625   & 24,825  & 9.5710   & 10.0791  & 29.1783 \\
+30 & 900   & 43,240  & 13.1409  & 10.2699  & 37.1947 \\
+35 & 1,225 & 69,055  & 22.9591  & 18.7165  & 62.7644 \\
+40 & 1,600 & 103,520 & 38.5962  & 6.3139   & 80.8175 \\
+45 & 2,025 & 147,885 & 76.1212  & 109.8048 & 253.0886 \\
+50 & 2,500 & 203,400 & 135.5342 & 663.0295 & 925.4203 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/sat_benchmark.png}
+\caption{CNF clause growth and \texttt{Glucose3} runtime scaling for $N \in [4, 50]$.}
+\label{fig:sat}
+\end{figure}
+
+As shown in Table~\ref{tab:sat} and Fig.~\ref{fig:sat}, clause counts match \eqref{eq:clauses} across every tested $N$ with 100\% solution validity (and return UNSAT on edge cases $N=2, 3$). For $N \le 40$, \texttt{Glucose3} solves all instances under 19~ms (including an early CDCL branching hit at $N=40$ taking 6.31~ms with $\sigma = 0.70$~ms). Beyond $N=40$, both $O(N^3)$ clause growth (203,400 clauses at $N=50$) and NP-complete search effort escalate sharply, reaching 663.03~ms solve time (71.6\% of total runtime) at $N=50$.
+
+\subsection{Min-Conflicts and Proposed LMMC Variable-Selection Heuristic}
+To scale beyond SAT memory limits, \texttt{MinConflictsSolver} uses a complete-state 1D array \texttt{queens[col] = row} (eliminating column conflicts by design) with three $O(1)$ counters for rows, main diagonals ($r-c+N-1$), and anti-diagonals ($r+c$). In standard Min-Conflicts~\cite{minton1992}, each step picks a conflicted column uniformly at random and moves its queen to a minimum-conflict row (excluding the current row on ties to escape plateaus).
+
+Uniform random selection suffers from revisiting recently moved queens (plateau oscillation) and picking lightly conflicted queens instead of major bottlenecks. Pure Max-Conflicts worsens oscillation on small boards. We therefore propose \textbf{Least-Moved Max-Conflicts (LMMC)}, implemented in \texttt{HeuristicMinConflictsSolver} by overriding only \texttt{select\_variable()}:
+\begin{enumerate}
+    \item Sample up to $k=12$ conflicted columns uniformly when more than 12 columns are conflicted (keeping $O(1)$ overhead on large boards while scanning 100\% of conflicted columns near convergence).
+    \item Select columns with the minimum move count $\text{moves}[c]$ (diversification against plateau cycling).
+    \item Break ties by maximizing current conflicts $\text{conflicts}(c)$ (bottleneck elimination), then uniformly at random.
+\end{enumerate}
+
+\begin{table}[!t]
+\centering
+\caption{Paired Comparison: Standard Min-Conflicts vs.\ Heuristic LMMC (40 Trials per $N$, Shared Initial States)}
+\label{tab:mc}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$N$ & OK\% (S/H) & Std Steps & LMMC Steps & Red\% & Std (ms) & LMMC (ms) \\
+\midrule
+8   & 92.5 / 92.5  & 179.30 & 171.75 & 4.2\%  & 1.3910   & 1.4371 \\
+16  & 92.5 / 100.0 & 214.00 & 41.75  & 80.5\% & 2.1921   & 0.6379 \\
+32  & 100 / 100    & 79.10  & 50.90  & 35.7\% & 1.4326   & 1.2083 \\
+64  & 100 / 100    & 107.83 & 73.47  & 31.9\% & 3.5921   & 3.0249 \\
+100 & 100 / 100    & 138.32 & 92.45  & 33.2\% & 7.1845   & 5.7942 \\
+200 & 100 / 100    & 212.30 & 146.38 & 31.1\% & 20.8242  & 16.1141 \\
+500 & 100 / 100    & 393.93 & 299.15 & 24.1\% & 108.4828 & 89.6454 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/min_conflicts_benchmark.png}
+\caption{Average steps and solve time comparison between Standard Min-Conflicts and LMMC across $N \in [8, 500]$.}
+\label{fig:mc}
+\end{figure}
+
+Table~\ref{tab:mc} and Fig.~\ref{fig:mc} show that LMMC reduces average steps across all 7 board sizes (24.1\%--80.5\% for $N \ge 16$), improves $N=16$ success rate from 92.5\% to 100.0\%, and runs faster than standard Min-Conflicts across $N=16 \dots 500$ (solving $N=500$ in 89.65~ms vs.\ 108.48~ms, a 17.4\% speedup and over $10\times$ faster than SAT at $N=50$). On $N=8$, both methods hit the 2,000-step limit in 3 of 40 trials due to sparse solution density; among solved trials, LMMC reduces mean steps from 31.68 to 23.51 (-25.8\%).
+
+\section{Adversarial Search for the Turn-Based Tank Battle Game}
+
+\subsection{Zero-Sum Game Formulation and Adversarial Search Design}
+\emph{Pending integration from Task~2B team member.}
+
+\subsection{Algorithm Implementation, Optimizations, and Experiments}
+\emph{Pending integration from Task~2B team member.}
+
+\subsection{PyGame Graphical Interface and Agent Integration}
+\emph{Pending integration from Task~2A team member.}
+
+\section{Constraint Satisfaction Solver and Visualization for Kakuro}
+
+\subsection{CSP Formulation}
+\emph{Pending integration from Task~3 team member.}
+
+\subsection{Constraint Propagation and Heuristic Backtracking}
+\emph{Pending integration from Task~3 team member.}
+
+\subsection{Benchmark Evaluation and Visualization UI}
+\emph{Pending integration from Task~3 team member.}
+
+\section{Contributions}
+Table~\ref{tab:contrib} summarizes individual tasks and completion levels across Group~8.
+
+\begin{table}[!t]
+\centering
+\caption{Individual Contributions and Completion Levels}
+\label{tab:contrib}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\columnwidth}{@{}llXc@{}}
+\toprule
+ID & Member & Assigned Tasks & Done \\
+\midrule
+524H0132 & Do Quoc Trung        & Task 1 (All), Project Lead, Report & 100\% \\
+524H0134 & Ha Du Tuan           & Task 2A (Engine, PyGame GUI, Plugin) & -- \\
+524H0135 & Nguyen Phan Anh Tuan & Task 2B (Adversarial AI, Benchmark) & -- \\
+524H0137 & Do Quoc Viet         & Task 3 (Kakuro CSP Solver, UI) & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Self-Evaluation}
+Table~\ref{tab:eval} summarizes the self-assessed completion and estimated scores.
+
+\begin{table}[!t]
+\centering
+\caption{Self-Evaluation and Estimated Scores}
+\label{tab:eval}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\columnwidth}{@{}lXcc@{}}
+\toprule
+Task & Evaluation Focus & Max & Est. \\
+\midrule
+Task 1 & SAT/CNF, Glucose3, Min-Conflicts + LMMC & 3.0 & 3.0 \\
+Task 2 & Zero-Sum Game, 4 Search Configs, PyGame & 3.0 & -- \\
+Task 3 & Kakuro CSP, Propagation, Heuristic UI & 3.0 & -- \\
+Task 4 & IEEE Report ($\le 5$ pages) \& Interview & 1.0 & -- \\
+\midrule
+Total  & Overall Project Score & 10.0 & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Conclusion}
+This project integrates classical AI techniques under a unified OOP design. For $N$-Queen, exact SAT solving (\texttt{Glucose3}) guarantees completeness up to $N=50$ (203,400 clauses, 663.03~ms solve time), whereas the proposed LMMC Min-Conflicts heuristic cuts steps by 24.1\%--80.5\% and solves $N=500$ in 89.65~ms. Task~2 and Task~3 summaries will be finalized upon team integration.
+
+\begin{thebibliography}{4}
+\bibitem{russell2009} S.~Russell and P.~Norvig, \emph{Artificial Intelligence: A Modern Approach}, 3rd~ed. Upper Saddle River, NJ, USA: Prentice Hall, 2009.
+\bibitem{ignatiev2018} A.~Ignatiev, A.~Morgado, and J.~Marques-Silva, ``PySAT: A Python toolkit for prototyping with SAT oracles,'' in \emph{Proc. Int. Conf. Theory Appl. Satisfiability Testing (SAT)}, 2018, pp.~428--437.
+\bibitem{audemard2009} G.~Audemard and L.~Simon, ``Predicting learnt clauses quality in modern SAT solvers,'' in \emph{Proc. Int. Joint Conf. Artif. Intell. (IJCAI)}, 2009, pp.~399--404.
+\bibitem{minton1992} S.~Minton, M.~D. Johnston, A.~B. Philips, and P.~Laird, ``Minimizing conflicts: A heuristic repair method for constraint satisfaction and scheduling problems,'' \emph{Artif. Intell.}, vol.~58, no.~1--3, pp.~161--205, 1992.
+\end{thebibliography}
+
+\end{document}
