@@ -30,6 +30,10 @@ source/task2/
 ├── gui/
 │   ├── plugin_loader.py
 │   └── pygame_ui.py
+├── results/
+│   ├── benchmark_results.csv
+│   ├── benchmark_time.png
+│   └── benchmark_states.png
 ├── main.py
 ├── test_engine.py
 ├── benchmark.py                      # [Task 2B]
@@ -78,9 +82,15 @@ Supported arguments:
 - `--speed`: Delay between AI turns in milliseconds (default: `400`).
 - `--autostart`: Skip the setup menu and start the match immediately.
 
-### Run Benchmark (Task 2B)
+### Run Headless Benchmark (Task 2B)
 ```bash
 python benchmark.py --depth 4 --repeats 3 --output-dir results
+```
+
+Supported arguments:
+- `--depth`: Fixed search depth shared across all four configurations (default: `4`).
+- `--repeats`: Number of runs per configuration to average execution time (default: `3`).
+- `--output-dir`: Destination folder for CSV and 300 DPI PNG charts (default: `results`).
 
 ---
 
@@ -145,22 +155,27 @@ All four adversarial search configurations inherit from `BaseAgent` and operate 
 
 1. **Minimax (`agents/minimax_agent.py`)**: Depth-limited standard Minimax without pruning or intermediate evaluation (evaluates terminal states via `GameState.get_utility()` and returns `0.0` at non-terminal cutoffs).
 2. **Alpha-Beta (`agents/alphabeta_agent.py`)**: Standard Minimax enhanced with Alpha-Beta pruning (`alpha >= beta` cutoffs) without intermediate heuristics.
-3. **Heuristic Minimax (`agents/heuristic_minimax_agent.py`)**: Depth-limited Minimax using `TankEvaluator.evaluate()`, a weighted linear function combining five tactical features — Base HP difference, Tank HP difference, line-of-sight alignment, Manhattan distance, and 3-cell bullet trajectory threat (clamped to `[-9000, +9000]`).
-4. **Heuristic Alpha-Beta (`agents/heuristic_alphabeta_agent.py`)**: Real-time agent combining `TankEvaluator`, Alpha-Beta pruning, move ordering (`order_actions()`), transposition table caching (`GameState.get_state_key()`), and iterative deepening with a `250 ms` per-turn time budget (configurable to fixed-depth mode for fair benchmarking).
+3. **Heuristic Minimax (`agents/heuristic_minimax_agent.py`)**: Depth-limited Minimax using `TankEvaluator.evaluate()`, combining Tank/Base HP (with critical low-HP penalties), base shield wall HP, obstacle-aware Dijkstra path distance, dynamic base-defense raid severity, range-weighted line-of-sight alignment, 6-cell incoming bullet threat, and close-range tank engagement bonus (clamped to `[-9000, +9000]`), plus root-level stall/repetition prevention.
+4. **Heuristic Alpha-Beta (`agents/heuristic_alphabeta_agent.py`)**: Real-time agent combining `TankEvaluator`, Alpha-Beta pruning, tactical move ordering (`order_actions()`), transposition table caching (`GameState.get_state_key()`), and iterative deepening with a `250 ms` per-turn time budget (switched to fixed-depth mode in `benchmark.py` for fair comparison).
 
 ### Benchmark Summary (Depth = 4, Averaged Over 3 Runs)
 
 | Scenario | Agent | Execution Time (ms) | Explored States | Max Depth | Action Chosen |
 | :--- | :--- | ---: | ---: | ---: | :--- |
-| Opening | Minimax | *<fill>* | *<fill>* | 4 | *<fill>* |
-| Opening | Alpha-Beta | *<fill>* | *<fill>* | 4 | *<fill>* |
-| Opening | Heuristic Minimax | *<fill>* | *<fill>* | 4 | *<fill>* |
-| Opening | Heuristic Alpha-Beta | *<fill>* | *<fill>* | 4 | *<fill>* |
-| Mid-game Combat | Minimax | *<fill>* | *<fill>* | 4 | *<fill>* |
-| Mid-game Combat | Alpha-Beta | *<fill>* | *<fill>* | 4 | *<fill>* |
-| Mid-game Combat | Heuristic Minimax | *<fill>* | *<fill>* | 4 | *<fill>* |
-| Mid-game Combat | Heuristic Alpha-Beta | *<fill>* | *<fill>* | 4 | *<fill>* |
-| Low-HP Endgame | Minimax | *<fill>* | *<fill>* | 4 | *<fill>* |
-| Low-HP Endgame | Alpha-Beta | *<fill>* | *<fill>* | 4 | *<fill>* |
-| Low-HP Endgame | Heuristic Minimax | *<fill>* | *<fill>* | 4 | *<fill>* |
-| Low-HP Endgame | Heuristic Alpha-Beta | *<fill>* | *<fill>* | 4 | *<fill>* |
+| Opening | Minimax | 17.750 | 1402 | 4 | MOVE_UP |
+| Opening | Alpha-Beta | 1.900 | 123 | 4 | MOVE_UP |
+| Opening | Heuristic Minimax | 47.026 | 1402 | 4 | MOVE_UP |
+| Opening | Heuristic Alpha-Beta | 6.518 | 111 | 4 | MOVE_UP |
+| Mid-game Combat | Minimax | 15.892 | 1541 | 4 | MOVE_UP |
+| Mid-game Combat | Alpha-Beta | 1.336 | 127 | 4 | MOVE_UP |
+| Mid-game Combat | Heuristic Minimax | 38.241 | 1541 | 4 | MOVE_LEFT |
+| Mid-game Combat | Heuristic Alpha-Beta | 10.054 | 324 | 4 | MOVE_LEFT |
+| Low-HP Endgame | Minimax | 11.368 | 1505 | 4 | MOVE_UP |
+| Low-HP Endgame | Alpha-Beta | 1.456 | 163 | 4 | MOVE_UP |
+| Low-HP Endgame | Heuristic Minimax | 31.588 | 1505 | 4 | MOVE_UP |
+| Low-HP Endgame | Heuristic Alpha-Beta | 3.182 | 91 | 4 | MOVE_UP |
+
+### Key Findings
+- **Search Space Reduction & Speedup:** Compared to `Heuristic Minimax`, `Heuristic Alpha-Beta` prunes **78.97%–93.95%** of explored states (average **88.17%** reduction) and achieves a **3.80x–9.93x** speedup (average **5.92x** faster) while selecting identical optimal actions.
+- **Tactical Quality:** In `Mid-game Combat`, both non-heuristic baselines blindly select `MOVE_UP` into an incoming enemy bullet, whereas both heuristic agents correctly dodge with `MOVE_LEFT`.
+- **Visual Outputs:** Generated charts are saved in `results/benchmark_time.png` and `results/benchmark_states.png` (300 DPI).
