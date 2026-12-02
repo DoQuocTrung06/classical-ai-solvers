@@ -21,7 +21,7 @@ Email: nguyenthanhan@tdtu.edu.vn}}
 \maketitle
 
 \begin{abstract}
-This report presents the design, object-oriented implementation, and experimental evaluation of classical Artificial Intelligence solvers for course 503043 (Introduction to Artificial Intelligence). Three tasks are addressed: (1) solving the $N$-Queen problem via Propositional Logic (\texttt{Glucose3}) and Local Search via Min-Conflicts with a proposed Least-Moved Max-Conflicts (LMMC) heuristic; (2) turn-based Tank Battle agents using Adversarial Search (pending integration); and (3) Kakuro puzzle solving via Constraint Satisfaction (pending integration). On Task~1, \texttt{Glucose3} solves all instances up to $N=50$ (203,400 CNF clauses in 663.03~ms solve time), while LMMC outperforms standard Min-Conflicts across all tested scales ($N=8$ to $500$), reducing steps by 24.1\%--80.5\% and solving $N=500$ in 89.65~ms. Completion status: Task~1 (100\%), Task~2 (pending), and Task~3 (pending).
+This report presents the design, object-oriented implementation, and experimental evaluation of classical Artificial Intelligence solvers for course 503043 (Introduction to Artificial Intelligence). Three tasks are addressed: (1) solving the $N$-Queen problem via Propositional Logic (\texttt{Glucose3}) and Local Search via Min-Conflicts with a proposed Least-Moved Max-Conflicts (LMMC) heuristic; (2) turn-based Tank Battle agents using Adversarial Search (pending integration); and (3) Kakuro puzzle solving via Constraint Satisfaction with AC-3, Forward Checking, MAC, and MRV/Degree/LCV backtracking, together with a step-by-step PyGame visualizer. On Task~1, \texttt{Glucose3} solves all instances up to $N=50$ (203,400 CNF clauses in 663.03~ms solve time), while LMMC outperforms standard Min-Conflicts across all tested scales ($N=8$ to $500$), reducing steps by 24.1\%--80.5\% and solving $N=500$ in 89.65~ms. On Task~3, MAC solves the $9\times9$ Kakuro test case in about 5~ms with 48 assignments and no backtracking, versus 1,036 assignments for plain backtracking. Completion status: Task~1 (100\%), Task~2 (pending), and Task~3 (100\%).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -148,13 +148,58 @@ Table~\ref{tab:mc} and Fig.~\ref{fig:mc} show that LMMC reduces average steps ac
 \section{Constraint Satisfaction Solver and Visualization for Kakuro}
 
 \subsection{CSP Formulation}
-\emph{Pending integration from Task~3 team member.}
+Kakuro asks for digits 1--9 in every white cell so that each horizontal or vertical run adds up to its clue without repeating a digit. We model it as a CSP $\langle X, D, C \rangle$~\cite{russell2009}:
+\begin{itemize}
+    \item \emph{Variables $X$:} every white cell $(r,c)$; 12 on the $5\times5$ example and 48 on the $9\times9$ test case.
+    \item \emph{Domains $D$:} digits 1--9, filtered by \texttt{sum\_combinations(clue, length)}: a digit is kept only if it appears in some set of distinct digits that reaches the clue for \emph{both} runs through the cell. For example, cell $(3,1)$ lies in an across run 11/4 ($\{1,2,3,5\}$) and a down run 14/2 ($\{5,6,8,9\}$), so $D = \{5\}$ before any search.
+    \item \emph{Constraints $C$:} one $n$-ary constraint per run, $\sum_{x \in \text{run}} x = \text{clue} \wedge \textsc{AllDiff}(\text{run})$.
+\end{itemize}
+The OOP design separates \texttt{KakuroBoard} (parsing and run extraction), \texttt{KakuroCSP} (variables, domains and \texttt{revise}), an \texttt{Inference} strategy hierarchy (\texttt{NoInference}, \texttt{ForwardChecking}, \texttt{MaintainArcConsistency}), \texttt{KakuroSolver} (backtracking configured by \texttt{SolverConfig}), and a \texttt{TraceRecorder} that feeds the PyGame visualizer.
 
 \subsection{Constraint Propagation and Heuristic Backtracking}
-\emph{Pending integration from Task~3 team member.}
+\texttt{revise(run)} enforces generalized arc consistency on one run: a value $v$ stays in $D(x)$ only if some valid sum combination contains $v$ and the remaining cells can be matched to distinct remaining digits of that combination. The matching is a bipartite cell--digit matching found with augmenting paths, in the spirit of R\'egin's \textsc{AllDiff} filtering~\cite{regin1994}. On top of \texttt{revise}:
+\begin{itemize}
+    \item \emph{AC-3}~\cite{mackworth1977} runs a worklist over runs at the root; whenever a domain shrinks, every other run through that cell is queued again.
+    \item \emph{Forward Checking (FC)} revises only the runs of the newly assigned cell.
+    \item \emph{MAC} runs the full AC-3 propagation after each assignment.
+\end{itemize}
+Backtracking copies the domains per level, so undoing a choice discards the copy. Variables are chosen by \emph{MRV}, ties broken by \emph{Degree} (most unassigned neighbours), and values ordered by \emph{LCV} (fewest values removed from neighbouring cells). A complete assignment is re-checked against all runs before it is returned.
 
 \subsection{Benchmark Evaluation and Visualization UI}
-\emph{Pending integration from Task~3 team member.}
+Seven configurations were run 10 times each on both boards (Table~\ref{tab:kakuro}, Fig.~\ref{fig:kakuro}); all of them return the same, valid solution, and a second search confirms that the $9\times9$ solution is unique.
+
+\begin{table}[!t]
+\centering
+\caption{Kakuro Solver Configurations (Mean of 10 Runs)}
+\label{tab:kakuro}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{$5\times5$} & \multicolumn{3}{c}{$9\times9$} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-6}
+Configuration & Assign & BT & Time (ms) & Assign & BT \\
+\midrule
+Plain backtracking         & 1,109 & 1,097 & 27.03 & 1,036 & 988 \\
+BT + combination domains   & 933   & 921   & 10.55 & 627   & 579 \\
+FC                         & 22    & 10    & 5.40  & 96    & 48  \\
+FC + MRV                   & 13    & 1     & 5.89  & 90    & 42  \\
+FC + MRV + LCV             & 12    & 0     & 7.37  & 90    & 42  \\
+AC-3 + MAC                 & 12    & 0     & 5.02  & 48    & 0   \\
+AC-3 + MAC + MRV/Deg + LCV & 12    & 0     & 5.15  & 48    & 0   \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/kakuro_benchmark.png}
+\caption{Execution time and assignments (log scale) of the seven Kakuro configurations on both boards.}
+\label{fig:kakuro}
+\end{figure}
+
+Combination domains alone cut $9\times9$ assignments by 39\% (1,036 to 627); FC brings them to 96 and MAC to exactly 48, one per cell with zero backtracks, so every MAC-selected cell already had a singleton domain. MRV removes 6 of FC's 48 backtracks, while LCV adds about 1.5~ms without saving assignments, because propagation leaves almost nothing to order. A stability test with 20 shuffled variable orders shows the real value of the heuristics: plain backtracking exceeds a 2~s limit, FC alone solves 19/20 runs with 110 to 61,909 assignments, FC + MRV solves 20/20 with 48--93, and MAC always uses 48.
+
+The PyGame visualizer replays the recorded trace step by step: small digits show each domain, pruned values are struck out in red, the revised run is framed in blue, the tried cell is yellow, and dead ends and undone values are marked in red and pink, with step, back, play, speed, and seek controls.
 
 \section{Contributions}
 Table~\ref{tab:contrib} summarizes individual tasks and completion levels across Group~8.
@@ -172,7 +217,7 @@ ID & Member & Assigned Tasks & Done \\
 524H0132 & Do Quoc Trung        & Task 1 (All), Project Lead, Report & 100\% \\
 524H0134 & Ha Du Tuan           & Task 2A (Engine, PyGame GUI, Plugin) & -- \\
 524H0135 & Nguyen Phan Anh Tuan & Task 2B (Adversarial AI, Benchmark) & -- \\
-524H0137 & Do Quoc Viet         & Task 3 (Kakuro CSP Solver, UI) & -- \\
+524H0137 & Do Quoc Viet         & Task 3 (Kakuro CSP Solver, UI) & 100\% \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -192,7 +237,7 @@ Task & Evaluation Focus & Max & Est. \\
 \midrule
 Task 1 & SAT/CNF, Glucose3, Min-Conflicts + LMMC & 3.0 & 3.0 \\
 Task 2 & Zero-Sum Game, 4 Search Configs, PyGame & 3.0 & -- \\
-Task 3 & Kakuro CSP, Propagation, Heuristic UI & 3.0 & -- \\
+Task 3 & Kakuro CSP, Propagation, Heuristic UI & 3.0 & 3.0 \\
 Task 4 & IEEE Report ($\le 5$ pages) \& Interview & 1.0 & -- \\
 \midrule
 Total  & Overall Project Score & 10.0 & -- \\
@@ -201,13 +246,15 @@ Total  & Overall Project Score & 10.0 & -- \\
 \end{table}
 
 \section{Conclusion}
-This project integrates classical AI techniques under a unified OOP design. For $N$-Queen, exact SAT solving (\texttt{Glucose3}) guarantees completeness up to $N=50$ (203,400 clauses, 663.03~ms solve time), whereas the proposed LMMC Min-Conflicts heuristic cuts steps by 24.1\%--80.5\% and solves $N=500$ in 89.65~ms. Task~2 and Task~3 summaries will be finalized upon team integration.
+This project integrates classical AI techniques under a unified OOP design. For $N$-Queen, exact SAT solving (\texttt{Glucose3}) guarantees completeness up to $N=50$ (203,400 clauses, 663.03~ms solve time), whereas the proposed LMMC Min-Conflicts heuristic cuts steps by 24.1\%--80.5\% and solves $N=500$ in 89.65~ms. For Kakuro, combination-filtered domains plus GAC propagation (AC-3 and MAC) solve the $9\times9$ test case with zero backtracks, and MRV keeps Forward Checking stable under shuffled variable orders, while the PyGame visualizer exposes every pruning and backtrack. The Task~2 summary will be finalized upon team integration.
 
-\begin{thebibliography}{4}
+\begin{thebibliography}{6}
 \bibitem{russell2009} S.~Russell and P.~Norvig, \emph{Artificial Intelligence: A Modern Approach}, 3rd~ed. Upper Saddle River, NJ, USA: Prentice Hall, 2009.
 \bibitem{ignatiev2018} A.~Ignatiev, A.~Morgado, and J.~Marques-Silva, ``PySAT: A Python toolkit for prototyping with SAT oracles,'' in \emph{Proc. Int. Conf. Theory Appl. Satisfiability Testing (SAT)}, 2018, pp.~428--437.
 \bibitem{audemard2009} G.~Audemard and L.~Simon, ``Predicting learnt clauses quality in modern SAT solvers,'' in \emph{Proc. Int. Joint Conf. Artif. Intell. (IJCAI)}, 2009, pp.~399--404.
 \bibitem{minton1992} S.~Minton, M.~D. Johnston, A.~B. Philips, and P.~Laird, ``Minimizing conflicts: A heuristic repair method for constraint satisfaction and scheduling problems,'' \emph{Artif. Intell.}, vol.~58, no.~1--3, pp.~161--205, 1992.
+\bibitem{mackworth1977} A.~K. Mackworth, ``Consistency in networks of relations,'' \emph{Artif. Intell.}, vol.~8, no.~1, pp.~99--118, 1977.
+\bibitem{regin1994} J.-C. R\'egin, ``A filtering algorithm for constraints of difference in CSPs,'' in \emph{Proc. 12th Nat. Conf. Artif. Intell. (AAAI)}, 1994, pp.~362--367.
 \end{thebibliography}
 
 \end{document}
