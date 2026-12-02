@@ -1,0 +1,15 @@
+puzzle,config,runs,solved,same_solution,time_mean_ms,time_std_ms,time_max_ms,assign_mean,assign_min,assign_max,backtrack_mean
+example_5x5,Plain BT,20,20,yes,17.476,20.984,76.282,853.1,12,3458,841.1
+example_5x5,BT + combo domains,20,20,yes,5.592,5.482,18.413,422.4,12,1123,410.4
+example_5x5,FC,20,20,yes,0.89,0.423,2.161,25.8,12,46,13.8
+example_5x5,FC + MRV,20,20,yes,0.489,0.101,0.631,12.2,12,15,0.2
+example_5x5,FC + MRV + LCV,20,20,yes,0.512,0.105,0.67,12.2,12,15,0.1
+example_5x5,AC-3 + MAC,20,20,yes,0.651,0.191,1.458,12,12,12,0
+example_5x5,AC-3 + MAC + MRV/Deg + LCV,20,20,yes,0.653,0.038,0.728,12,12,12,0
+test_9x9,Plain BT,3,0,-,2000.045,0.011,2000.058,73212,70795,75853,73194.7
+test_9x9,BT + combo domains,3,0,-,2000.038,0.008,2000.048,113380,112243,114832,113362.7
+test_9x9,FC,20,19,yes,499.928,595.803,2000.135,12247.5,110,61909,12201.3
+test_9x9,FC + MRV,20,20,yes,4.37,0.956,6.274,68.8,48,93,20.9
+test_9x9,FC + MRV + LCV,20,20,yes,5.481,1.5,8.067,68.2,48,106,20.2
+test_9x9,AC-3 + MAC,20,20,yes,4.085,0.401,5.57,48,48,48,0
+test_9x9,AC-3 + MAC + MRV/Deg + LCV,20,20,yes,4.764,0.29,5.553,48,48,48,0
