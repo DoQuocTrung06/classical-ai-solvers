@@ -21,7 +21,7 @@ Email: nguyenthanhan@tdtu.edu.vn}}
 \maketitle
 
 \begin{abstract}
-This report presents the design, object-oriented implementation, and experimental evaluation of classical Artificial Intelligence solvers for course 503043 (Introduction to Artificial Intelligence). Three tasks are addressed: (1) solving the $N$-Queen problem via Propositional Logic (\texttt{Glucose3}) and Local Search via Min-Conflicts with a proposed Least-Moved Max-Conflicts (LMMC) heuristic; (2) turn-based Tank Battle agents using Adversarial Search (pending integration); and (3) Kakuro puzzle solving via Constraint Satisfaction with AC-3, Forward Checking, MAC, and MRV/Degree/LCV backtracking, together with a step-by-step PyGame visualizer. On Task~1, \texttt{Glucose3} solves all instances up to $N=50$ (203,400 CNF clauses in 663.03~ms solve time), while LMMC outperforms standard Min-Conflicts across all tested scales ($N=8$ to $500$), reducing steps by 24.1\%--80.5\% and solving $N=500$ in 89.65~ms. On Task~3, MAC solves the $9\times9$ Kakuro test case in about 5~ms with 48 assignments and no backtracking, versus 1,036 assignments for plain backtracking. Completion status: Task~1 (100\%), Task~2 (pending), and Task~3 (100\%).
+This report presents the design, object-oriented implementation, and experimental evaluation of classical Artificial Intelligence solvers for course 503043 (Introduction to Artificial Intelligence). Three tasks are addressed: (1) solving the $N$-Queen problem via Propositional Logic (\texttt{Glucose3}) and Local Search via Min-Conflicts with a proposed Least-Moved Max-Conflicts (LMMC) heuristic; (2) turn-based Tank Battle agents using Minimax, Alpha-Beta and Heuristic Minimax search, with a PyGame interface that loads agents from other groups; and (3) Kakuro puzzle solving via Constraint Satisfaction with AC-3, Forward Checking, MAC, and MRV/Degree/LCV backtracking, together with a step-by-step PyGame visualizer. On Task~1, \texttt{Glucose3} solves all instances up to $N=50$ (203,400 CNF clauses in 663.03~ms solve time), while LMMC outperforms standard Min-Conflicts across all tested scales ($N=8$ to $500$), reducing steps by 24.1\%--80.5\% and solving $N=500$ in 89.65~ms. On Task~2, at depth~4 Heuristic Alpha-Beta explores 79\%--94\% fewer states than Heuristic Minimax, runs $3.8\times$--$9.9\times$ faster, and dodges an incoming bullet that both non-heuristic agents walk into. On Task~3, MAC solves the $9\times9$ Kakuro test case in about 5~ms with 48 assignments and no backtracking, versus 1,036 assignments for plain backtracking. Completion status: Task~1 (100\%), Task~2 (100\%), and Task~3 (100\%).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -137,13 +137,45 @@ Table~\ref{tab:mc} and Fig.~\ref{fig:mc} show that LMMC reduces average steps ac
 \section{Adversarial Search for the Turn-Based Tank Battle Game}
 
 \subsection{Zero-Sum Game Formulation and Adversarial Search Design}
-\emph{Pending integration from Task~2B team member.}
+The Tank Battle game is a deterministic, fully observable, turn-based two-player zero-sum game~\cite{russell2009} played on a $13\times13$ grid that is symmetric under a 180-degree rotation:
+\begin{itemize}
+    \item \emph{State:} positions, facing directions and HP of both tanks (6~HP), both bases (9~HP) and all walls (3~HP), the active bullets with their owners, the player to move, and the ply counter.
+    \item \emph{Players:} MAX (player~0) and MIN (player~1) alternate plies.
+    \item \emph{Actions:} \texttt{MOVE\_UP/DOWN/LEFT/RIGHT}, \texttt{FIRE}, \texttt{STAY}; a move into a blocked cell only rotates the tank, and a move already facing a blocked cell is not legal.
+    \item \emph{Transition:} \texttt{apply\_action} returns a new state in which the mover acts and its own bullets advance up to 3 cells one cell at a time, with a collision check after each cell; a hit deals 1~HP of damage and removes the bullet, and opposing bullets that meet cancel out.
+    \item \emph{Terminal states:} a tank or base of either side reaches 0~HP, or 200 plies are played.
+    \item \emph{Utility:} $+10{,}000$ for a MAX win, $-10{,}000$ for a MIN win, and 0 for a draw or a simultaneous loss.
+\end{itemize}
+Minimax backs up these utilities through alternating MAX and MIN levels, and Alpha-Beta pruning skips branches that cannot change the decision. With a branching factor of up to 6 and games of up to 200 plies, terminal utilities are almost never reached, so Heuristic Minimax cuts the search at a fixed depth and scores the frontier with an evaluation function. \texttt{TankEvaluator} computes, for each side, tank and base HP with penalties at critical HP, the HP of the walls shielding the base, an obstacle-aware Dijkstra distance to the enemy base, a base-defense term when the enemy tank approaches, range-weighted line-of-sight alignment, and the threat of bullets up to 6 cells away. The score is our side minus the opponent plus a close-range engagement bonus, clamped to $[-9000, 9000]$ so that real wins and losses always dominate.
 
 \subsection{Algorithm Implementation, Optimizations, and Experiments}
-\emph{Pending integration from Task~2B team member.}
+All four agents subclass \texttt{BaseAgent} and search on clones of the headless \texttt{GameState}. \texttt{MinimaxAgent} and \texttt{AlphaBetaAgent} return 0 at the depth cutoff; \texttt{HeuristicMinimaxAgent} and \texttt{HeuristicAlphaBetaAgent} call \texttt{TankEvaluator} there. For real-time play, the heuristic Alpha-Beta agent adds tactical move ordering (\texttt{FIRE} when aligned, dodging moves when a bullet is incoming, moves that shorten the path to the enemy base), a transposition table keyed by \texttt{get\_state\_key()}, and iterative deepening up to depth~6 within a 250~ms budget per move. Both heuristic agents also add a root-level penalty for repeated positions and long streaks without damage, so the tank does not stall.
+
+For a fair comparison, \texttt{benchmark.py} runs all four agents at the same fixed depth of 4 on three scenarios (opening, mid-game combat, low-HP endgame), averages the time over 3 runs, and records explored states, the depth reached and the chosen action (Table~\ref{tab:tank}).
+
+\begin{table}[!t]
+\centering
+\caption{Adversarial Search Configurations at Depth 4 (Mean of 3 Runs)}
+\label{tab:tank}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Opening} & \multicolumn{2}{c}{Mid-game} & \multicolumn{2}{c}{Endgame} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Configuration & ms & States & ms & States & ms & States \\
+\midrule
+Minimax              & 17.75 & 1,402 & 15.89 & 1,541 & 11.37 & 1,505 \\
+Alpha-Beta           & 1.90  & 123   & 1.34  & 127   & 1.46  & 163   \\
+Heuristic Minimax    & 47.03 & 1,402 & 38.24 & 1,541 & 31.59 & 1,505 \\
+Heuristic Alpha-Beta & 6.52  & 111   & 10.05 & 324   & 3.18  & 91    \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Alpha-Beta explores 89\%--92\% fewer states than Minimax and returns the same action, because pruning never changes the minimax value. The evaluation function makes each node $2.4\times$--$2.8\times$ more expensive, yet Heuristic Alpha-Beta still explores 79\%--94\% fewer states than Heuristic Minimax and runs $3.8\times$--$9.9\times$ faster, well within the real-time budget. The heuristic also changes the decision quality: in the mid-game scenario, both non-heuristic agents choose \texttt{MOVE\_UP} into an incoming bullet, because every cut-off state scores 0, whereas both heuristic agents dodge with \texttt{MOVE\_LEFT}.
 
 \subsection{PyGame Graphical Interface and Agent Integration}
-\emph{Pending integration from Task~2A team member.}
+The PyGame front end has a setup menu to pick a map (\texttt{Classic}, \texttt{Open Arena}, \texttt{Fortress}, or a custom ASCII file) and an agent for each side: a human player, a random agent, one of the four search agents, or an external plugin. During a match it draws the grid, tanks, bases and bullets with their HP and a status panel, and offers play/pause, single-step, speed, restart and menu controls. \texttt{PluginLoader} imports any \texttt{.py} file with \texttt{importlib} and instantiates the first concrete \texttt{BaseAgent} subclass found there, so another group's agent only needs to implement \texttt{choose\_action(state)}. Each agent receives an independent clone of the state, and invalid actions or exceptions fall back to \texttt{STAY}, so agents from different groups can compete safely on the same engine.
 
 \section{Constraint Satisfaction Solver and Visualization for Kakuro}
 
@@ -202,9 +234,16 @@ Combination domains alone cut $9\times9$ assignments by 39\% (1,036 to 627); FC 
 The PyGame visualizer replays the recorded trace step by step: small digits show each domain, pruned values are struck out in red, the revised run is framed in blue, the tried cell is yellow, and dead ends and undone values are marked in red and pink, with step, back, play, speed, and seek controls.
 
 \section{Contributions}
-Table~\ref{tab:contrib} summarizes individual tasks and completion levels across Group~8.
+Each task was owned by one or two members, who designed, implemented, tested and documented it; Table~\ref{tab:contrib} lists the assignments and completion levels.
+\begin{itemize}
+    \item \emph{Do Quoc Trung:} CNF encoding of the $N$-Queen constraints, Glucose3 experiments for $N=4$ to $50$, standard Min-Conflicts, the proposed LMMC heuristic and its comparison; project coordination and integration of this report.
+    \item \emph{Ha Du Tuan:} headless game engine (state, legal actions, cell-by-cell bullet updates, collisions, terminal test), preset and custom maps, the PyGame interface, and the plugin loader for external agents.
+    \item \emph{Nguyen Phan Anh Tuan:} the four adversarial search agents, the \texttt{TankEvaluator} heuristic, move ordering, transposition table and iterative deepening, and the depth-4 benchmark.
+    \item \emph{Do Quoc Viet:} Kakuro CSP model, GAC \texttt{revise} with bipartite matching, AC-3, FC and MAC, MRV/Degree/LCV backtracking, unit tests, benchmark and stability experiments, and the step-by-step PyGame visualizer.
+\end{itemize}
+All members reviewed each other's code and prepared the slides and demo video together.
 
-\begin{table}[!t]
+\begin{table}[!htb]
 \centering
 \caption{Individual Contributions and Completion Levels}
 \label{tab:contrib}
@@ -215,17 +254,24 @@ Table~\ref{tab:contrib} summarizes individual tasks and completion levels across
 ID & Member & Assigned Tasks & Done \\
 \midrule
 524H0132 & Do Quoc Trung        & Task 1 (All), Project Lead, Report & 100\% \\
-524H0134 & Ha Du Tuan           & Task 2A (Engine, PyGame GUI, Plugin) & -- \\
-524H0135 & Nguyen Phan Anh Tuan & Task 2B (Adversarial AI, Benchmark) & -- \\
+524H0134 & Ha Du Tuan           & Task 2A (Engine, PyGame GUI, Plugin) & 100\% \\
+524H0135 & Nguyen Phan Anh Tuan & Task 2B (Adversarial AI, Benchmark) & 100\% \\
 524H0137 & Do Quoc Viet         & Task 3 (Kakuro CSP Solver, UI) & 100\% \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \section{Self-Evaluation}
-Table~\ref{tab:eval} summarizes the self-assessed completion and estimated scores.
+Table~\ref{tab:eval} gives our estimated scores, based on how each requirement of the assignment is covered:
+\begin{itemize}
+    \item \emph{Task 1:} the propositional formulation and CNF conversion are explained; Glucose3 reports clause counts and solve times for 11 board sizes from $N=4$ to $50$; and LMMC is compared with standard Min-Conflicts over 40 trials per board size.
+    \item \emph{Task 2:} all six components of the zero-sum game are defined; the four required configurations are compared on the same three scenarios at the same depth; and the PyGame interface loads agents from other groups.
+    \item \emph{Task 3:} variables, domains and constraints are defined; correctness (verified and unique solution, 9 unit tests), stability (20 shuffled orders) and effectiveness (seven configurations) are evaluated on the $9\times9$ test case; and the visualizer shows domains, propagation and backtracking.
+    \item \emph{Task 4:} the report follows the IEEE conference template within five pages and contains every required section; we estimate 0.5 for the report and leave the remaining 0.5 to the interview, which has not yet taken place.
+\end{itemize}
+Timings were measured on the members' own laptops rather than on the reference macOS machine, so absolute times may differ there; explored states, assignments and backtracks do not depend on the hardware.
 
-\begin{table}[!t]
+\begin{table}[!htb]
 \centering
 \caption{Self-Evaluation and Estimated Scores}
 \label{tab:eval}
@@ -236,17 +282,17 @@ Table~\ref{tab:eval} summarizes the self-assessed completion and estimated score
 Task & Evaluation Focus & Max & Est. \\
 \midrule
 Task 1 & SAT/CNF, Glucose3, Min-Conflicts + LMMC & 3.0 & 3.0 \\
-Task 2 & Zero-Sum Game, 4 Search Configs, PyGame & 3.0 & -- \\
+Task 2 & Zero-Sum Game, 4 Search Configs, PyGame & 3.0 & 3.0 \\
 Task 3 & Kakuro CSP, Propagation, Heuristic UI & 3.0 & 3.0 \\
-Task 4 & IEEE Report ($\le 5$ pages) \& Interview & 1.0 & -- \\
+Task 4 & IEEE Report ($\le 5$ pages) \& Interview & 1.0 & 0.5 \\
 \midrule
-Total  & Overall Project Score & 10.0 & -- \\
+Total  & Overall Project Score & 10.0 & 9.5 \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \section{Conclusion}
-This project integrates classical AI techniques under a unified OOP design. For $N$-Queen, exact SAT solving (\texttt{Glucose3}) guarantees completeness up to $N=50$ (203,400 clauses, 663.03~ms solve time), whereas the proposed LMMC Min-Conflicts heuristic cuts steps by 24.1\%--80.5\% and solves $N=500$ in 89.65~ms. For Kakuro, combination-filtered domains plus GAC propagation (AC-3 and MAC) solve the $9\times9$ test case with zero backtracks, and MRV keeps Forward Checking stable under shuffled variable orders, while the PyGame visualizer exposes every pruning and backtrack. The Task~2 summary will be finalized upon team integration.
+This project integrates classical AI techniques under a unified OOP design. For $N$-Queen, exact SAT solving (\texttt{Glucose3}) guarantees completeness up to $N=50$ (203,400 clauses, 663.03~ms solve time), whereas the proposed LMMC Min-Conflicts heuristic cuts steps by 24.1\%--80.5\% and solves $N=500$ in 89.65~ms. For Kakuro, combination-filtered domains plus GAC propagation (AC-3 and MAC) solve the $9\times9$ test case with zero backtracks, and MRV keeps Forward Checking stable under shuffled variable orders, while the PyGame visualizer exposes every pruning and backtrack. For Tank Battle, a zero-sum formulation with a clamped evaluation function lets Heuristic Alpha-Beta with move ordering, a transposition table and iterative deepening explore up to 94\% fewer states than Heuristic Minimax and play in real time, while the PyGame plugin loader lets agents from other groups compete on the same engine.
 
 \begin{thebibliography}{6}
 \bibitem{russell2009} S.~Russell and P.~Norvig, \emph{Artificial Intelligence: A Modern Approach}, 3rd~ed. Upper Saddle River, NJ, USA: Prentice Hall, 2009.
