@@ -10,6 +10,20 @@
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
+% Embed PNG figures when present in figures/, or show a clean placeholder box otherwise
+\newcommand{\SafeIncludeGraphics}[2]{%
+  \IfFileExists{#2}{%
+    \includegraphics[width=#1]{#2}%
+  }{%
+    \fbox{\parbox{\dimexpr #1 - 2\fboxsep - 2\fboxrule \relax}{\centering
+      \vspace{0.6cm}
+      \footnotesize\textbf{Figure Placeholder}\\[2pt]
+      \scriptsize\texttt{\detokenize{#2}}
+      \vspace{0.6cm}
+    }}%
+  }%
+}
+
 \begin{document}
 
 \title{Classical Artificial Intelligence Solvers: Propositional Logic, Local Search, Adversarial Search, and Constraint Satisfaction}
@@ -88,7 +102,7 @@ $N$ & Vars & Clauses & Enc (ms) & Solve (ms) & Total (ms) \\
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=\columnwidth]{figures/sat_benchmark.png}
+\SafeIncludeGraphics{\columnwidth}{figures/https://lh3.googleusercontent.com/gg/AJWXcNczDLIgtzAz3L9fl_M-gO5vXXwm42Vb7Ij9CuSSkmJB6rj0S2kd-9Yb3qoTIPTht4HnJtWlQwPqfGD7NTbu1EurcMxMVr23vzSo_da2GpT98Lcj90JS-rPSNHVzgRk4Gu1WCFjb7c76RDxVxxKbQlsRzSyuZRg02JViArmV1U2ATnaOhbTg-7W4gkTVOPBOP_F6byHnGifih1iKn-6Wxz5VclznwwA7fDELf8P9jmpSBkbuvp987dQPHVXIhDlI58NMYCftDEaUsMzB3_BAXMLelmIbIUs1BiI=s0}
 \caption{CNF clause growth and \texttt{Glucose3} runtime scaling for $N \in [4, 50]$.}
 \label{fig:sat}
 \end{figure}
@@ -127,7 +141,7 @@ $N$ & OK\% (S/H) & Std Steps & LMMC Steps & Red\% & Std (ms) & LMMC (ms) \\
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=\columnwidth]{figures/min_conflicts_benchmark.png}
+\SafeIncludeGraphics{\columnwidth}{figures/https://lh3.googleusercontent.com/gg/AJWXcNf2D_EAp-_cVGFLsX1MxeF3ILULZOwH53UT5bcmNXc63OVmIj2C9TyR5u_CS1OYtf4IEZtsbu3VpWZ7dmSiEmf4ZsT_zShFRoC0w8uCpiMCnHH4Wy7UF-gbX4h7GKf2TC77VLVmhAs0bSAEC6cabBwn9Re5TXGM2vOYIBR-tXChTrx2ML0bM_DzSbrBjFGrDzjw_ZEoyRoWxWpDqzlE9nM72UVlTWd4aS70OZDGim5EeWk9NLKuV2QF3Db4U3hGrHCMZ5ljTdbbLMlHggV20baiCDoOCRwz7Ro=s0}
 \caption{Average steps and solve time comparison between Standard Min-Conflicts and LMMC across $N \in [8, 500]$.}
 \label{fig:mc}
 \end{figure}
@@ -137,21 +151,21 @@ Table~\ref{tab:mc} and Fig.~\ref{fig:mc} show that LMMC reduces average steps ac
 \section{Adversarial Search for the Turn-Based Tank Battle Game}
 
 \subsection{Zero-Sum Game Formulation and Adversarial Search Design}
-The Tank Battle game is a deterministic, fully observable, turn-based two-player zero-sum game~\cite{russell2009} played on a $13\times13$ grid that is symmetric under a 180-degree rotation:
+The Tank Battle game is a deterministic, fully observable, turn-based two-player zero-sum game~\cite{russell2009} played on a $13\times13$ grid that is symmetric under a $180^\circ$ rotation:
 \begin{itemize}
-    \item \emph{State:} positions, facing directions and HP of both tanks (6~HP), both bases (9~HP) and all walls (3~HP), the active bullets with their owners, the player to move, and the ply counter.
-    \item \emph{Players:} MAX (player~0) and MIN (player~1) alternate plies.
-    \item \emph{Actions:} \texttt{MOVE\_UP/DOWN/LEFT/RIGHT}, \texttt{FIRE}, \texttt{STAY}; a move into a blocked cell only rotates the tank, and a move already facing a blocked cell is not legal.
-    \item \emph{Transition:} \texttt{apply\_action} returns a new state in which the mover acts and its own bullets advance up to 3 cells one cell at a time, with a collision check after each cell; a hit deals 1~HP of damage and removes the bullet, and opposing bullets that meet cancel out.
-    \item \emph{Terminal states:} a tank or base of either side reaches 0~HP, or 200 plies are played.
-    \item \emph{Utility:} $+10{,}000$ for a MAX win, $-10{,}000$ for a MIN win, and 0 for a draw or a simultaneous loss.
+    \item \emph{State ($S_0$):} positions, facing directions, and HP of both tanks (6~HP), both bases (9~HP), and destructible walls (3~HP stored in a coordinate-to-HP dictionary), active bullets with owners, current mover, and ply counter.
+    \item \emph{Players:} \texttt{MAX} (player~0) and \texttt{MIN} (player~1) alternate plies.
+    \item \emph{Actions:} \texttt{MOVE\_UP/DOWN/LEFT/RIGHT}, \texttt{FIRE}, and \texttt{STAY}; moving into a blocked cell rotates the tank in place if it faces another direction, whereas a move already facing an obstacle is excluded from \texttt{get\_legal\_actions()}.
+    \item \emph{Transition:} \texttt{apply\_action} clones the state via a lightweight pure-Python \texttt{clone()}, applies the mover's action, and advances only the mover's bullets up to 3 cells step-by-step (3 cells per full game cycle). Hits deal 1~HP damage and remove the bullet; opposing bullets meeting on the same cell cancel out.
+    \item \emph{Terminal states:} either tank or base reaches $\text{HP} \le 0$ (no respawning), or \texttt{MAX\_TURNS = 200} plies are reached.
+    \item \emph{Utility:} $+10{,}000$ for a \texttt{MAX} win, $-10{,}000$ for a \texttt{MIN} win, and $0$ for a draw or simultaneous loss.
 \end{itemize}
-Minimax backs up these utilities through alternating MAX and MIN levels, and Alpha-Beta pruning skips branches that cannot change the decision. With a branching factor of up to 6 and games of up to 200 plies, terminal utilities are almost never reached, so Heuristic Minimax cuts the search at a fixed depth and scores the frontier with an evaluation function. \texttt{TankEvaluator} computes, for each side, tank and base HP with penalties at critical HP, the HP of the walls shielding the base, an obstacle-aware Dijkstra distance to the enemy base, a base-defense term when the enemy tank approaches, range-weighted line-of-sight alignment, and the threat of bullets up to 6 cells away. The score is our side minus the opponent plus a close-range engagement bonus, clamped to $[-9000, 9000]$ so that real wins and losses always dominate.
+Minimax backs up utilities across alternating \texttt{MAX} and \texttt{MIN} levels, while Alpha-Beta pruning~\cite{knuth1975} skips provably suboptimal branches. Because the branching factor reaches 6 and games span up to 200 plies, Heuristic Minimax truncates search at a depth cutoff and evaluates frontier states via \texttt{TankEvaluator}. For each side, \texttt{TankEvaluator} combines tank and base HP (with critical low-HP penalties), base shield-wall HP within Manhattan radius $\le 2$, obstacle-aware Dijkstra path distance to the enemy base, dynamic base-defense raid severity, range-weighted line-of-sight alignment, and incoming bullet threats up to 6 cells ahead. The final score is our side minus the opponent plus a close-range engagement bonus, clamped to $[-9000, 9000]$ so true terminal utilities ($\pm 10{,}000$) always dominate.
 
 \subsection{Algorithm Implementation, Optimizations, and Experiments}
-All four agents subclass \texttt{BaseAgent} and search on clones of the headless \texttt{GameState}. \texttt{MinimaxAgent} and \texttt{AlphaBetaAgent} return 0 at the depth cutoff; \texttt{HeuristicMinimaxAgent} and \texttt{HeuristicAlphaBetaAgent} call \texttt{TankEvaluator} there. For real-time play, the heuristic Alpha-Beta agent adds tactical move ordering (\texttt{FIRE} when aligned, dodging moves when a bullet is incoming, moves that shorten the path to the enemy base), a transposition table keyed by \texttt{get\_state\_key()}, and iterative deepening up to depth~6 within a 250~ms budget per move. Both heuristic agents also add a root-level penalty for repeated positions and long streaks without damage, so the tank does not stall.
+All four agents inherit from \texttt{BaseAgent} and operate on headless \texttt{GameState} clones. \texttt{MinimaxAgent} and \texttt{AlphaBetaAgent} return 0 at non-terminal cutoffs, whereas \texttt{HeuristicMinimaxAgent} and \texttt{HeuristicAlphaBetaAgent} invoke \texttt{TankEvaluator}. For real-time play, \texttt{HeuristicAlphaBetaAgent} integrates tactical move ordering (\texttt{order\_actions()}, prioritizing aligned shots, bullet interception, and evasion), a transposition table keyed by \texttt{get\_state\_key()} with \texttt{EXACT}/\texttt{LOWER}/\texttt{UPPER} flags, and iterative deepening up to depth~6 within a 250~ms per-move budget. Both heuristic agents also apply root-level penalties for repeated positions and damage-free streaks to prevent stalling.
 
-For a fair comparison, \texttt{benchmark.py} runs all four agents at the same fixed depth of 4 on three scenarios (opening, mid-game combat, low-HP endgame), averages the time over 3 runs, and records explored states, the depth reached and the chosen action (Table~\ref{tab:tank}).
+For fair comparison, \texttt{benchmark.py} evaluates all four agents at a fixed depth of 4 (disabling iterative deepening and time limits) across three scenarios (\texttt{Opening}, \texttt{Mid-game Combat}, \texttt{Low-HP Endgame}), averaging execution time over 3 runs (Table~\ref{tab:tank}, Fig.~\ref{fig:tank}).
 
 \begin{table}[!t]
 \centering
@@ -172,10 +186,18 @@ Heuristic Alpha-Beta & 6.52  & 111   & 10.05 & 324   & 3.18  & 91    \\
 \end{tabular}}
 \end{table}
 
-Alpha-Beta explores 89\%--92\% fewer states than Minimax and returns the same action, because pruning never changes the minimax value. The evaluation function makes each node $2.4\times$--$2.8\times$ more expensive, yet Heuristic Alpha-Beta still explores 79\%--94\% fewer states than Heuristic Minimax and runs $3.8\times$--$9.9\times$ faster, well within the real-time budget. The heuristic also changes the decision quality: in the mid-game scenario, both non-heuristic agents choose \texttt{MOVE\_UP} into an incoming bullet, because every cut-off state scores 0, whereas both heuristic agents dodge with \texttt{MOVE\_LEFT}.
+\begin{figure}[!t]
+\centering
+\SafeIncludeGraphics{0.49\columnwidth}{figures/https://lh3.googleusercontent.com/gg/AJWXcNdCwUA9f17TqMyApaGRCWu-cD6FofZTzSTCTbxSWxAHfANaFRJDPVgrCP0Bw_zIFA7eyE7Gnw7EFCTdsjARCNbwIp6X-QxL5tMoGj72AyfEORSSIh0yJ845MCwd_jIQpv547384Qj8iJWLpwYLtrl-0WrM56Pt67ClViuQ5drWk2djPxDK7iCKSLIqrrz9phPt9PtB8sexPSyOdpMoYf25HuEibRjziujvlREU3yt4Z3RK2sXxDc2-GzfRXq8j0gDQknrNP8mrJr7IAXbE5DZOqcDx_4qa15bw=s0}\hfill
+\SafeIncludeGraphics{0.49\columnwidth}{figures/https://lh3.googleusercontent.com/gg/AJWXcNcHcOeuSu6ifVtQ82mClVswg1oylCTddcWN071DwaC79lswmFQW_uJPY2HDI5GHqbIQXglY4F2O4rIiH_i4EKEI3L0stEOEk8Fs6lCLBklALJ3PAI5ITHXJYbTYW99lWCKaDVDLgIlKxOYEI_E3EgNP4PUL9B5kltPkkxlLUPSyOXYAhYRcEijcISVsnTJXQwbvFzkXtIx8-ScbCbl4B4jW-66uZfo_XogPL4zSD2viEc_6nNW54mfLboqpODbStXW6GJEJRjV5ZzGGSgn6iKt5zC3yE_nFRck=s0}
+\caption{Tank Battle average execution time (left) and explored states (right) across the four search configurations at depth~4.}
+\label{fig:tank}
+\end{figure}
+
+Alpha-Beta explores 89\%--92\% fewer states than Minimax while returning the exact same action. Although \texttt{TankEvaluator} makes each node $2.4\times$--$2.8\times$ more expensive, Heuristic Alpha-Beta still prunes 79\%--94\% of states (mean 88.2\%) and runs $3.8\times$--$9.9\times$ faster (mean $5.9\times$) than Heuristic Minimax, staying well within the 250~ms real-time budget. Tactically, in \texttt{Mid-game Combat}, both non-heuristic agents receive 0 at every cutoff and walk into an incoming bullet with \texttt{MOVE\_UP}, whereas both heuristic agents safely dodge with \texttt{MOVE\_LEFT}.
 
 \subsection{PyGame Graphical Interface and Agent Integration}
-The PyGame front end has a setup menu to pick a map (\texttt{Classic}, \texttt{Open Arena}, \texttt{Fortress}, or a custom ASCII file) and an agent for each side: a human player, a random agent, one of the four search agents, or an external plugin. During a match it draws the grid, tanks, bases and bullets with their HP and a status panel, and offers play/pause, single-step, speed, restart and menu controls. \texttt{PluginLoader} imports any \texttt{.py} file with \texttt{importlib} and instantiates the first concrete \texttt{BaseAgent} subclass found there, so another group's agent only needs to implement \texttt{choose\_action(state)}. Each agent receives an independent clone of the state, and invalid actions or exceptions fall back to \texttt{STAY}, so agents from different groups can compete safely on the same engine.
+The PyGame interface (\texttt{TankBattleUI}) provides a setup menu to select a map (\texttt{Classic}, \texttt{Open Arena}, \texttt{Fortress}, or a custom ASCII file) and assign each side to a human player, \texttt{RandomAgent}, any of the four Task~2B agents, or an external plugin. During matches, it renders the grid, entity HP bars, real-time search telemetry, and play/pause, single-step, speed, restart, and menu controls. \texttt{PluginLoader} dynamically imports external \texttt{.py} files via \texttt{importlib} and instantiates the first concrete \texttt{BaseAgent} subclass implementing \texttt{choose\_action(state)}. Every agent receives an independent state clone, and invalid actions or exceptions safely fall back to \texttt{STAY}.
 
 \section{Constraint Satisfaction Solver and Visualization for Kakuro}
 
@@ -224,7 +246,7 @@ AC-3 + MAC + MRV/Deg + LCV & 12    & 0     & 5.15  & 48    & 0   \\
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=\columnwidth]{figures/kakuro_benchmark.png}
+\SafeIncludeGraphics{\columnwidth}{figures/https://lh3.googleusercontent.com/gg/AJWXcNfoPwvx5Q2K1n4auEXstopnCbSpHV_iXLOA31LHHtJwUayEPgxIQp59KWt5oXRnAg5BxvNeJIs2v4f_6q2tjfMQuo_zuRe70UMtKLmghChtt9HHAg-Bc4CRAgOKQR8fLwEZ1O5ZMNIRqiG7gOSxF2r_PZU8Q48wqOtpF8ISOJvkvFB-UICHS7wqORVecjKSDL-oIu5JS6wcVyhRYIRiAmtXBgYE7PPf-VH2bz6CAcxXmQ79ahL4-Jb2oYtTQuZr8PeGchj-TAYtwSQgqCAV-w8y4atUFVn0aDI=s0}
 \caption{Execution time and assignments (log scale) of the seven Kakuro configurations on both boards.}
 \label{fig:kakuro}
 \end{figure}
@@ -294,11 +316,12 @@ Total  & Overall Project Score & 10.0 & 9.5 \\
 \section{Conclusion}
 This project integrates classical AI techniques under a unified OOP design. For $N$-Queen, exact SAT solving (\texttt{Glucose3}) guarantees completeness up to $N=50$ (203,400 clauses, 663.03~ms solve time), whereas the proposed LMMC Min-Conflicts heuristic cuts steps by 24.1\%--80.5\% and solves $N=500$ in 89.65~ms. For Kakuro, combination-filtered domains plus GAC propagation (AC-3 and MAC) solve the $9\times9$ test case with zero backtracks, and MRV keeps Forward Checking stable under shuffled variable orders, while the PyGame visualizer exposes every pruning and backtrack. For Tank Battle, a zero-sum formulation with a clamped evaluation function lets Heuristic Alpha-Beta with move ordering, a transposition table and iterative deepening explore up to 94\% fewer states than Heuristic Minimax and play in real time, while the PyGame plugin loader lets agents from other groups compete on the same engine.
 
-\begin{thebibliography}{6}
+\begin{thebibliography}{7}
 \bibitem{russell2009} S.~Russell and P.~Norvig, \emph{Artificial Intelligence: A Modern Approach}, 3rd~ed. Upper Saddle River, NJ, USA: Prentice Hall, 2009.
 \bibitem{ignatiev2018} A.~Ignatiev, A.~Morgado, and J.~Marques-Silva, ``PySAT: A Python toolkit for prototyping with SAT oracles,'' in \emph{Proc. Int. Conf. Theory Appl. Satisfiability Testing (SAT)}, 2018, pp.~428--437.
 \bibitem{audemard2009} G.~Audemard and L.~Simon, ``Predicting learnt clauses quality in modern SAT solvers,'' in \emph{Proc. Int. Joint Conf. Artif. Intell. (IJCAI)}, 2009, pp.~399--404.
 \bibitem{minton1992} S.~Minton, M.~D. Johnston, A.~B. Philips, and P.~Laird, ``Minimizing conflicts: A heuristic repair method for constraint satisfaction and scheduling problems,'' \emph{Artif. Intell.}, vol.~58, no.~1--3, pp.~161--205, 1992.
+\bibitem{knuth1975} D.~E. Knuth and R.~W. Moore, ``An analysis of alpha-beta pruning,'' \emph{Artif. Intell.}, vol.~6, no.~4, pp.~293--326, 1975.
 \bibitem{mackworth1977} A.~K. Mackworth, ``Consistency in networks of relations,'' \emph{Artif. Intell.}, vol.~8, no.~1, pp.~99--118, 1977.
 \bibitem{regin1994} J.-C. R\'egin, ``A filtering algorithm for constraints of difference in CSPs,'' in \emph{Proc. 12th Nat. Conf. Artif. Intell. (AAAI)}, 1994, pp.~362--367.
 \end{thebibliography}
