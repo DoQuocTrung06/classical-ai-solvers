@@ -10,20 +10,6 @@
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
-% Embed PNG figures when present in figures/, or show a clean placeholder box otherwise
-\newcommand{\SafeIncludeGraphics}[2]{%
-  \IfFileExists{#2}{%
-    \includegraphics[width=#1]{#2}%
-  }{%
-    \fbox{\parbox{\dimexpr #1 - 2\fboxsep - 2\fboxrule \relax}{\centering
-      \vspace{0.6cm}
-      \footnotesize\textbf{Figure Placeholder}\\[2pt]
-      \scriptsize\texttt{\detokenize{#2}}
-      \vspace{0.6cm}
-    }}%
-  }%
-}
-
 \begin{document}
 
 \title{Classical Artificial Intelligence Solvers: Propositional Logic, Local Search, Adversarial Search, and Constraint Satisfaction}
@@ -102,7 +88,7 @@ $N$ & Vars & Clauses & Enc (ms) & Solve (ms) & Total (ms) \\
 
 \begin{figure}[!t]
 \centering
-\SafeIncludeGraphics{\columnwidth}{figures/https://lh3.googleusercontent.com/gg/AJWXcNczDLIgtzAz3L9fl_M-gO5vXXwm42Vb7Ij9CuSSkmJB6rj0S2kd-9Yb3qoTIPTht4HnJtWlQwPqfGD7NTbu1EurcMxMVr23vzSo_da2GpT98Lcj90JS-rPSNHVzgRk4Gu1WCFjb7c76RDxVxxKbQlsRzSyuZRg02JViArmV1U2ATnaOhbTg-7W4gkTVOPBOP_F6byHnGifih1iKn-6Wxz5VclznwwA7fDELf8P9jmpSBkbuvp987dQPHVXIhDlI58NMYCftDEaUsMzB3_BAXMLelmIbIUs1BiI=s0}
+\includegraphics[width=\columnwidth]{figures/sat_benchmark.png}
 \caption{CNF clause growth and \texttt{Glucose3} runtime scaling for $N \in [4, 50]$.}
 \label{fig:sat}
 \end{figure}
@@ -141,7 +127,7 @@ $N$ & OK\% (S/H) & Std Steps & LMMC Steps & Red\% & Std (ms) & LMMC (ms) \\
 
 \begin{figure}[!t]
 \centering
-\SafeIncludeGraphics{\columnwidth}{figures/https://lh3.googleusercontent.com/gg/AJWXcNf2D_EAp-_cVGFLsX1MxeF3ILULZOwH53UT5bcmNXc63OVmIj2C9TyR5u_CS1OYtf4IEZtsbu3VpWZ7dmSiEmf4ZsT_zShFRoC0w8uCpiMCnHH4Wy7UF-gbX4h7GKf2TC77VLVmhAs0bSAEC6cabBwn9Re5TXGM2vOYIBR-tXChTrx2ML0bM_DzSbrBjFGrDzjw_ZEoyRoWxWpDqzlE9nM72UVlTWd4aS70OZDGim5EeWk9NLKuV2QF3Db4U3hGrHCMZ5ljTdbbLMlHggV20baiCDoOCRwz7Ro=s0}
+\includegraphics[width=\columnwidth]{figures/min_conflicts_benchmark.png}
 \caption{Average steps and solve time comparison between Standard Min-Conflicts and LMMC across $N \in [8, 500]$.}
 \label{fig:mc}
 \end{figure}
@@ -188,8 +174,8 @@ Heuristic Alpha-Beta & 6.52  & 111   & 10.05 & 324   & 3.18  & 91    \\
 
 \begin{figure}[!t]
 \centering
-\SafeIncludeGraphics{0.49\columnwidth}{figures/https://lh3.googleusercontent.com/gg/AJWXcNdCwUA9f17TqMyApaGRCWu-cD6FofZTzSTCTbxSWxAHfANaFRJDPVgrCP0Bw_zIFA7eyE7Gnw7EFCTdsjARCNbwIp6X-QxL5tMoGj72AyfEORSSIh0yJ845MCwd_jIQpv547384Qj8iJWLpwYLtrl-0WrM56Pt67ClViuQ5drWk2djPxDK7iCKSLIqrrz9phPt9PtB8sexPSyOdpMoYf25HuEibRjziujvlREU3yt4Z3RK2sXxDc2-GzfRXq8j0gDQknrNP8mrJr7IAXbE5DZOqcDx_4qa15bw=s0}\hfill
-\SafeIncludeGraphics{0.49\columnwidth}{figures/https://lh3.googleusercontent.com/gg/AJWXcNcHcOeuSu6ifVtQ82mClVswg1oylCTddcWN071DwaC79lswmFQW_uJPY2HDI5GHqbIQXglY4F2O4rIiH_i4EKEI3L0stEOEk8Fs6lCLBklALJ3PAI5ITHXJYbTYW99lWCKaDVDLgIlKxOYEI_E3EgNP4PUL9B5kltPkkxlLUPSyOXYAhYRcEijcISVsnTJXQwbvFzkXtIx8-ScbCbl4B4jW-66uZfo_XogPL4zSD2viEc_6nNW54mfLboqpODbStXW6GJEJRjV5ZzGGSgn6iKt5zC3yE_nFRck=s0}
+\includegraphics[width=0.49\columnwidth]{figures/benchmark_time.png}\hfill
+\includegraphics[width=0.49\columnwidth]{figures/benchmark_states.png}
 \caption{Tank Battle average execution time (left) and explored states (right) across the four search configurations at depth~4.}
 \label{fig:tank}
 \end{figure}
@@ -246,7 +232,7 @@ AC-3 + MAC + MRV/Deg + LCV & 12    & 0     & 5.15  & 48    & 0   \\
 
 \begin{figure}[!t]
 \centering
-\SafeIncludeGraphics{\columnwidth}{figures/https://lh3.googleusercontent.com/gg/AJWXcNfoPwvx5Q2K1n4auEXstopnCbSpHV_iXLOA31LHHtJwUayEPgxIQp59KWt5oXRnAg5BxvNeJIs2v4f_6q2tjfMQuo_zuRe70UMtKLmghChtt9HHAg-Bc4CRAgOKQR8fLwEZ1O5ZMNIRqiG7gOSxF2r_PZU8Q48wqOtpF8ISOJvkvFB-UICHS7wqORVecjKSDL-oIu5JS6wcVyhRYIRiAmtXBgYE7PPf-VH2bz6CAcxXmQ79ahL4-Jb2oYtTQuZr8PeGchj-TAYtwSQgqCAV-w8y4atUFVn0aDI=s0}
+\includegraphics[width=\columnwidth]{figures/kakuro_benchmark.png}
 \caption{Execution time and assignments (log scale) of the seven Kakuro configurations on both boards.}
 \label{fig:kakuro}
 \end{figure}
